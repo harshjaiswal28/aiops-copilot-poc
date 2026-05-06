@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+
+  api:
+    build: ./services/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - payment
+      - otel-collector
+
+  payment:
+    build: ./services/payment
+    depends_on:
+      - inventory
+
+  inventory:
+    build: ./services/inventory
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    volumes:
+      - ./observability/otel/otel-collector.yaml:/etc/otel.yaml
+    command: ["--config=/etc/otel.yaml"]
+    ports:
+      - "4318:4318"
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  loki:
+    image: grafana/loki:latest
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./observability/loki/loki-config.yaml:/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+
+  fluent-bit:
+    image: fluent/fluent-bit
+    volumes:
+      - ./observability/fluentbit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+
+  model-api:
+    build: ./model-api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - prometheus
+      - loki
+
+  copilot:
+    build: ./copilot
+    ports:
+      - "9000:9000"
+    depends_on:
+      - model-api

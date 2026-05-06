@@ -1,0 +1,12 @@
+[
+  {
+    "incident": "payment latency spike",
+    "root_cause": "inventory service delay",
+    "resolution": "scaled inventory service"
+  },
+  {
+    "incident": "payment failures",
+    "root_cause": "payment gateway timeout",
+    "resolution": "retry + circuit breaker added"
+  }
+]
